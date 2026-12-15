@@ -1,80 +1,73 @@
-# gem package -- godigo
+# Godigo
 
-Ruby package with command-line client utilities to start and stop a
-session on a machine-gazer [rails project -- machine_time](https://github.com/misasa/machine_time).
+Godigo starts and stops sessions on a [MachineTime](https://github.com/misasa/machine_time)
+server and synchronizes local files to a remote directory over SSH.
 
-# Description
+## Requirements
 
-Ruby package with command-line client utilities to start and stop a
-session on a machine-gazer [rails project --
-machine_time](https://github.com/misasa/machine_time).
-The utilities help to keep track of machine status.
+The gem requires Ruby 2.6 or later. CI targets Ruby 2.6.10, 2.7.8, 3.2, 3.3, 3.4 and 4.0.
 
-This package also offers interface for synchronization of local data files.
-Action can be `start`, `stop`, and `sync`.
+**Known limitation on Ruby 3.2 and later:** the checkpoint check calls
+`File.exists?`, which is no longer available. Synchronization fails at this
+step, including after `stop` has already closed an active session.
 
-# Requrements
+Starting a session on platforms other than macOS calls the
+[tepra](https://github.com/misasa/tepra) command to print a label.
+Synchronization requires [rsync](https://rsync.samba.org/) and SSH.
+On Windows, use compatible executables from the same MSYS2 installation.
+Run `where rsync` and `where ssh` to check your PATH.
 
-Ruby 2.5, 2.6, or 2.7.
+## Installation
 
-# Dependency
+From a checkout, run `bundle install` and prefix commands with `bundle exec`.
+Bundler fetches [machine_time_client v1.1.1](https://github.com/misasa/machine_time_client/releases/tag/v1.1.1)
+from GitHub.
 
-## [gem package -- machine_time_client](https://github.com/misasa/machine_time_client "follow instruction")
+To install a published gem outside Bundler, first install machine_time_client
+and its dependencies. Then download a Godigo release and verify its SHA-256
+checksum with the included script. For example, once v1.3.1 is published, run
 
-## [gem package -- tepra](https://github.com/misasa/tepra)
-
-## [rsync](https://rsync.samba.org/)
-
-If you call `rsync` on MSYS2, make sure if `ssh` for MSYS2 is available.
-Following commands will help to find out what do you call.
-
-    CMD> where rsync
-    CMD> where ssh
-
-# Installation
-
-Install the package by yourself as:
-
-    $ gem source -a http://dream.misasa.okayama-u.ac.jp/rubygems/
-    $ gem install godigo
-
-# Commands
-
-Commands are summarized as:
-
-| command              | description                          | note                |
-|----------------------|--------------------------------------|---------------------|
-| godigo-session       | Start and stop machine session       |                     |
-| godigo-session-start | Start a machine session              |                     |
-| godigo-session-stop  | Stop a machine session               |                     |
-| godigo-session-sync  | Sync datasets by machine to remote server |                     |
-
-# Usage
-
-See online document with option `--help`.
-
-# Developer's guide
-
-1. This project is hosted in the Git server (https://github.com/misasa/godigo).
-
-2. Run test.
-
-```
-$ cd ~/devel-fudo/gems/godigo
-$ bundle exec rspec spec/godigo/commands/session_command_spec.rb --tag show_help:true
+```sh
+script/download_release.sh --version 1.3.1 --output-dir pkg/download
+gem install ./pkg/download/godigo-1.3.1.gem
 ```
 
-3. Push to the Git server.
+Omit `--version` to download the latest stable release. The script refuses
+to overwrite existing files. See `script/download_release.sh --help` for
+optional deployment via SSH.
 
-4. Access the Jenkins server (http://devel.misasa.okayama-u.ac.jp/jenkins/job/Godigo/), login,
-   and run a job.  This is scheduled and if you are not in hurry, skip
-   this and the next step.
+## Usage
 
-5. Update DREAM's homepage to have the newest gem available.
+Run `godigo-session --help` for a sample YAML configuration. Set
+`:uri_machine` and `:machine` in `~/.godigorc` before starting a session.
 
-6. Uninstall and install gem module locally by following command.
+| Command | Behavior |
+| --- | --- |
+| `godigo-session start -m "Calibration"` | Start a session and save a description. |
+| `godigo-session-start` | Run `start --open` to open the machine page on macOS or Windows. |
+| `godigo-session stop` or `godigo-session-stop` | Close an active session and then sync. Do nothing if no session is open. |
+| `godigo-session sync` or `godigo-session-sync` | Copy the contents of the source directory to the destination. |
 
-````
-$ sudo gem uninstall godigo
-$ sudo gem install godigo
-````
+**Sync uses rsync with `--delete`.** Files at the destination that are
+absent from the source can be deleted. Use a dedicated destination.
+Configure `:src_path`, `:dst_path`, `:rsync_path` and `:ssh_path`, then
+place a file named `checkpoint.org` in the source directory. Leave
+`:assume_yes` false to review transfers and configured commands.
+
+## Development
+
+```sh
+bundle install
+bundle exec rspec
+bundle exec rake build
+bundle exec ruby script/verify_package.rb
+```
+
+GitHub Actions tests pull requests to master and builds a verified gem
+artifact. A matching `vVERSION` tag on a commit in master triggers a GitHub
+Release with the gem and its SHA-256 checksum. The workflow verifies the
+uploaded files before publishing the draft.
+
+## License
+
+[GNU GPL version 3 or later](LICENSE.txt)

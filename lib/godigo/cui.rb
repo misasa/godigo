@@ -24,23 +24,19 @@ module Godigo
 			opts = OptionParser.new do |opt|
   				opt.banner = <<-"EOS".unindent
 					NAME
-					    #{program_name} - Change the orochi working box
+					    #{program_name} - Manage machine sessions
 
 					SYNOPSIS
-					    #{program_name} [options] box-path
-
-					DESCRIPTION
-
-					SEE ALSO
+					    #{program_name} [options]
 
 					IMPLEMENTATION
-					    Orochi, version 9
+					    Godigo
 					   	Copyright (C) 2015-2020 Okayama University
 					    License GPLv3+: GNU GPL version 3 or later
 
 					OPTIONS
 				EOS
-				opt.on("-v", "--[no-]verbose", "Run verbosely") {|v| options[:verbose] = v}
+				opt.on("-v", "--[no-]verbose", "Log requests to stderr") {|v| options[:verbose] = v}
 			end
 			opts			
 		end

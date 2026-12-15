@@ -1,4 +1,4 @@
 source 'https://rubygems.org'
-source 'http://dream.misasa.okayama-u.ac.jp/rubygems'
-# Specify your gem's dependencies in godigo.gemspec
+
+gem 'machine_time_client', git: 'https://github.com/misasa/machine_time_client.git', tag: 'v1.1.1'
 gemspec
