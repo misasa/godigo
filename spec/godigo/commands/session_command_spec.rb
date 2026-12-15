@@ -1,4 +1,6 @@
 require 'spec_helper'
+require 'tmpdir'
+require 'godigo/command_manager'
 require 'godigo/commands/session_command'
 
 module Godigo::Commands
@@ -275,7 +277,7 @@ module Godigo::Commands
         allow(cui).to receive(:config).and_return(config)
       end
       it {
-        expect(File).to receive(:exists?).with("#{File.join(config[:src_path], "checkpoint.org")}").and_return(true)
+        expect(File).to receive(:exist?).with("#{File.join(config[:src_path], "checkpoint.org")}").and_return(true)
         expect(stdout).to receive(:print).with("Are you sure you want to copy #{config[:src_path]} to #{config[:dst_path]}? [Y/n] ")
         expect(stdout).to receive(:print).with("--> I issued |cd /d #{config[:src_path]} && rsync --recursive --links --times --group --owner --devices --specials --verbose --verbose --verbose --progress --human-readable --delete --chmod=u+rwx -e ssh ./ #{config[:dst_path]}|")
         expect(stdin).to receive(:gets).and_return("y\n")
@@ -289,7 +291,7 @@ module Godigo::Commands
           allow(cui).to receive(:platform).and_return("mingw")
         end
         it {
-          expect(File).to receive(:exists?).with("U:/checkpoint.org").and_return(true)
+          expect(File).to receive(:exist?).with("U:/checkpoint.org").and_return(true)
           # expect(stdout).to receive(:print).with("Are you sure you want to copy /cygdrive/u to user@example.com:~/? [Y/n] ")
           expect(stdout).to receive(:print).with("Are you sure you want to copy #{config[:src_path]} to #{config[:dst_path]}? [Y/n] ")
           expect(stdout).to receive(:print).with("--> I issued |cd #{config[:src_path]} && rsync --recursive --links --times --group --owner --devices --specials --verbose --verbose --verbose --progress --human-readable --delete --chmod=u+rwx -e ssh ./ #{config[:dst_path]}|")
@@ -313,14 +315,25 @@ module Godigo::Commands
           expect{ subject }.to raise_error(RuntimeError, /does not have parameter \|src_path\|/)
         }
       end
-      context "without checkpoint" do
-        let(:config){ {:dst_path => "user@example.com:~/", :src_path => "C:/Users/dream/Desktop/deleteme.d"} }
-        before do
-          allow(cui).to receive(:checkpoint_exists?).and_return(false)
+      context "with a temporary source directory" do
+        around do |example|
+          Dir.mktmpdir do |directory|
+            config[:src_path] = directory
+            example.run
+          end
         end
-        it {
+
+        it "runs rsync when checkpoint.org exists and the user confirms" do
+          File.write(File.join(config[:src_path], "checkpoint.org"), "")
+          allow(stdin).to receive(:gets).and_return("y\n")
+          expect(cui).to receive(:system_execute).with(cui.sync_command)
+          subject
+        end
+
+        it "refuses to run rsync when checkpoint.org is missing" do
+          expect(cui).not_to receive(:system_execute)
           expect{ subject }.to raise_error(RuntimeError, /Could not find checkpoint file/)
-        }
+        end
       end
 
       context "with before_sync_command" do
@@ -330,7 +343,7 @@ module Godigo::Commands
           allow(cui).to receive(:config).and_return(config)
         end
         it {
-          expect(File).to receive(:exists?).with("#{File.join(config[:src_path], "checkpoint.org")}").and_return(true)
+          expect(File).to receive(:exist?).with("#{File.join(config[:src_path], "checkpoint.org")}").and_return(true)
           expect(cui).to receive(:system_execute).with("cd /d #{config[:src_path]} && rsync --recursive --links --times --group --owner --devices --specials --verbose --verbose --verbose --progress --human-readable --delete --chmod=u+rwx -e ssh ./ #{config[:dst_path]}")
           expect(cui).to receive(:system_execute).with(cmd)
           subject

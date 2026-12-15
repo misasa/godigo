@@ -236,7 +236,7 @@ EOS
     end
 
     def checkpoint_exists?
-      File.exists? checkpoint
+      File.exist? checkpoint
     end
 
 

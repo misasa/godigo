@@ -7,10 +7,6 @@ server and synchronizes local files to a remote directory over SSH.
 
 The gem requires Ruby 2.6 or later. CI targets Ruby 2.6.10, 2.7.8, 3.2, 3.3, 3.4 and 4.0.
 
-**Known limitation on Ruby 3.2 and later:** the checkpoint check calls
-`File.exists?`, which is no longer available. Synchronization fails at this
-step, including after `stop` has already closed an active session.
-
 Starting a session on platforms other than macOS calls the
 [tepra](https://github.com/misasa/tepra) command to print a label.
 Synchronization requires [rsync](https://rsync.samba.org/) and SSH.
