@@ -7,129 +7,57 @@ module Godigo::Commands
       opts = OptionParser.new do |opt|
       opt.banner = <<-"EOS".unindent
 NAME
-  #{program_name} - Keep track of machine status
+  #{program_name} - Manage machine sessions and synchronize files
 
 SYNOPSIS
-  #{program_name} action [options...]
+  godigo-session start [--message TEXT] [--open] [--verbose]
+  godigo-session stop [--verbose]
+  godigo-session sync [--verbose]
+  godigo-session-start [--message TEXT] [--verbose]
+  godigo-session-stop [--verbose]
+  godigo-session-sync [--verbose]
 
 DESCRIPTION
-  Keep track of machine status.  This also offers interface for
-  synchronization.  Action can be `start', `stop', and `sync'.
-  This program can launch applicatiocan specified by user before
-  or after each action.  Machine, machine-server, and the application
-  should be specified in a configuration file `~/.godigorc' as
-  inferred later.  This program assumes that the answer to any question
-  which would be asked is yes when parameters :assume_yes: true is found
-  in the configuration file.
+  Configure the machine and server in ~/.godigorc.
 
   start
-    Start `machine' on machine-server to log status.  To call
-    #{program_name}-start does the same thing.  The action calls a 
-    command as sub-process when parameters :after_start_command is
-    found in the configuration file. 
+    Start a session. If a session is open, confirm whether to close it
+    and start another. Run :after_start_command if configured. On systems
+    other than macOS, run tepra to print a label. The godigo-session-start
+    shortcut also enables --open.
 
   stop
-    Stop `machine' on machine-server to log status and issue `sync'.
-    To call #{program_name}-stop does the same thing.  The action 
-    calls a command as sub-process when parameters :after_stop_command
-    is found in the configuration file. 
+    Close the active session, run :after_stop_command if configured,
+    and start synchronization. If no session is open, do nothing.
 
   sync
-    Synchronize local directory to remote directory specified in a
-    configuration file.  The action calls `rsync' as sub-process
-    when parameters :src_path and :dst_path are found in the
-    configuration file.  To call #{program_name}-sync does the same
-    thing.  Options involved are shown below.
+    Run :before_sync_command if configured, then check for checkpoint.org
+    in :src_path. Confirm the copy to run rsync over SSH. The --delete
+    option removes files from :dst_path that are absent from :src_path.
+    Use a dedicated destination and check both paths before confirming.
 
-    $ cd /d ${src_path}; ${rsync_path} -rltgoDvh --delete -e ${ssh_path} ./ ${dst_path}
+CONFIGURATION
+  Example ~/.godigorc (YAML)
 
-TROUBLESHOOT (1)
-    Time to time, you see error messages as shown below.
+  :uri_machine: https://example.org/machine/
+  :machine: MACHINE-1
+  :src_path: /path/to/source/
+  :dst_path: user@example.org:/backup/MACHINE-1/
+  :rsync_path: rsync
+  :ssh_path: ssh
+  :assume_yes: false
 
-      rsync: recv_generator: mkdir "/backup/JSM-7001F-LV/sync/..." failed: Permission denied (13)
-      rsync: recv_generator: failed to stat "/backup/JSM-7001F...": Permission denied (13)
-
-    This is resulted from wrong permission of a certain directory of
-    the backup server.  It is not clear how that happens.  See
-    following example to fix the permission.
-
-      $ ssh falcon@archive.misasa.okayama-u.ac.jp
-      archive$ cd /backup/JSM-7001F-1270/sync/
-      archive$ chmod a+rwx -R *
-
-TROUBLESHOOT (2)
-    #{program_name}-sync looks for `checkpoint.org' file to
-    tell the existence of a directory specified in :src_path.
-    Make sure if you can access to files on :src_path.
-    
-TROUBLESHOOT (3)
-    #{program_name}-sync does not work with certain `rsync.exe'.
-    Specify which `rsync.exe' to call with variable :rsync_path.
-    Also specify which `ssh.exe' to call with variable :ssh_path.
-      
-SETUP FOR SYNC
-  (1) On MS Windows, mount a source directory with proper volume name
-      such as "Y:/".  On the top directory, place a file
-      `checkpoint.org' with any content for file recognition.
-  (2) Make sure if rsync in installed somewhere discoverable.  In a
-      case of MS Windows, to use rsync on MSYS2 is recommended.
-  (3) Find out how the directory is spelled.  For a case where volume
-      "Y:/" on MS Windows is the source, the directory should be referred
-      as "/cygdrive/Y/" for rsync on Cygwin.  Place it on :src_path
-      of the configuration file.  Note that we drop support for Cygwin.
-  (4) Create a directory in a server with proper permission.  Place
-      the ssh-based URL onto :dst_path in the configuration file.
-  (5) Setup ssh key to access to the server without authorization.
-  (6) By default, the program asks you before calling external programs.
-      If you do not want to type yes or no everytime, set :assume_yes to yes.
-
-EXAMPLE OF CONFIGURATION FILE
-  ## machine server
-  :uri_machine: http://database.misasa.okayama-u.ac.jp/machine/
-  :machine: JSM-7001F-1280
-  ## sync
-  :src_path: Y:/
-  :dst_path: falcon@archive.misasa.okayama-u.ac.jp:/backup/JSM-7001F-1270/sync/
-  :rsync_path: C:/msys64/usr/bin/rsync
-  :ssh_path: C:/msys64/usr/bin/ssh
-  ## application launcher
-  # :after_start_command: echo MsgBox "Session was started.",vbInformation,"Info" > %TEMP%\msgbox.vbs & %TEMP%\msgbox.vbs
-  # :after_stop_command: echo MsgBox "Session was closed.",vbInformation,"Info" > %TEMP%\msgbox.vbs & %TEMP%\msgbox.vbs
-  # :before_sync_command: echo MsgBox "Do you want to synchronize files?",vbInformation,"Info" > %TEMP%\msgbox.vbs & %TEMP%\msgbox.vbs
-  ## Assume that the answer to any question is yes.
-  :assume_yes: true
-  #:assume_yes: false 
-  
-SEE ALSO
-  http://dream.misasa.okayama-u.ac.jp
-  TimeBokan
-  rsync
-  https://github.com/misasa/godigo/blob/master/lib/godigo/commands/session_command.rb
-
-IMPLEMENTATION
-  Orochi, version 9
-  Copyright (C) 2015-2020 Okayama University
-  License GPLv3+: GNU GPL version 3 or later
-
-HISTORY
-  April 6, 2020: Add config to assume that the answer to any question is yes. 
-  March 12, 2020: Add config to run callbacks 
-  March 9, 2020: Add config to run command before sync.
-  February 27, 2020: Add config to specify ssh_path.
-  February 20, 2020: Add config to specify rsync_path.
-  October 4, 2018: Support src_path with drive letter.
-  October 1, 2018: Change strategy for sync to support MSYS.
-  October 3, 2017: Add a section trouble shoot.
-  July 15, 2016: Change option for rsync from `-avh' to `-rltgoDvh'.
-  April 26, 2016: Documentation updated to be more correct.
-  February 1, 2016: Revise document by Tak Kunihiro.
-  October 1, 2015: Documented by Tak Kunihiro.
+  Create checkpoint.org in the source directory and make sure the remote
+  directory is writable. On Windows, specify compatible rsync and SSH
+  executables, for example C:/msys64/usr/bin/rsync and C:/msys64/usr/bin/ssh.
+  Set :assume_yes to true to approve hooks and file transfers automatically.
+  Replacing an open session still requires confirmation.
 
 OPTIONS
 EOS
-      opt.on("-v", "--[no-]verbose", "Run verbosely") {|v| OPTS[:verbose] = v}
-      opt.on("-m", "--message", "Add information on start") {|v| OPTS[:message] = v}
-      opt.on("-o", "--open", "Open by web browser") {|v| OPTS[:web] = v}
+      opt.on("-v", "--[no-]verbose", "Show session details and log requests to stderr") {|v| OPTS[:verbose] = v}
+      opt.on("-m", "--message", "Use the next positional argument as the session description on start") {|v| OPTS[:message] = v}
+      opt.on("-o", "--open", "Open the machine page after starting a session (macOS or Windows)") {|v| OPTS[:web] = v}
       end
       opts
     end
@@ -308,7 +236,7 @@ EOS
     end
 
     def checkpoint_exists?
-      File.exists? checkpoint
+      File.exist? checkpoint
     end
 
 

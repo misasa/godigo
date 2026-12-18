@@ -9,30 +9,22 @@ Gem::Specification.new do |spec|
   spec.authors       = ["Yusuke Yachi"]
   spec.email         = ["yyachi@misasa.okayama-u.ac.jp"]
 
-  spec.summary       = %q{Godigo}
-  spec.description   = %q{Command-line tools for Godigo}
-  spec.homepage      = "http://dream.misasa.okayama-u.ac.jp"
-  spec.license       = "MIT"
+  spec.summary       = "Manage machine sessions and synchronize files with rsync"
+  spec.homepage      = "https://github.com/misasa/godigo"
+  spec.license       = "GPL-3.0-or-later"
+  spec.required_ruby_version = ">= 2.6.0"
 
-  # Prevent pushing this gem to RubyGems.org by setting 'allowed_push_host', or
-  # delete this section to allow pushing this gem to any host.
-  if spec.respond_to?(:metadata)
-    spec.metadata['allowed_push_host'] = "TODO: Set to 'http://mygemserver.com'"
-  else
-    raise "RubyGems 2.0 or newer is required to protect against public gem pushes."
-  end
-
-  spec.files         = `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(test|spec|features)/}) }
+  spec.files         = Dir["lib/**/*.rb", "exe/godigo-session*"] + %w[README.md LICENSE.txt]
   spec.bindir        = "exe"
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_development_dependency "bundler", "~> 2.1"
-  spec.add_development_dependency "rake", ">= 12.3.3"
-  spec.add_development_dependency "rspec"
-#  spec.add_development_dependency "simplecov-rcov"
-#  spec.add_development_dependency "rspec_junit_formatter"
+  spec.add_development_dependency "bundler", ">= 2.4"
+  spec.add_development_dependency "rake", "~> 13.0"
+  spec.add_development_dependency "rspec", "~> 3.13"
 
-  spec.add_dependency "machine_time_client", ">= 1.1.0"
-  spec.add_dependency 'unindent'
+  spec.add_dependency "machine_time_client", "~> 1.1", ">= 1.1.1"
+  spec.add_dependency "unindent", "~> 1.0"
+  spec.add_dependency "open3"
+  spec.add_dependency "optparse"
 end
